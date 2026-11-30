@@ -4,11 +4,11 @@ const app = $("app");
 
 const T = {
   en: {
-    protect: "Protect call", hint: "Put the call on speaker, then press the button", private: "Your voice is never recorded",
-    safe: "All safe", listening: "Kavach is listening. It will speak up if it hears a scam.",
-    careful: "Be careful", carefulSub: "Something sounds wrong. Don’t share any OTP or money.",
-    stop: "Stop", danger: "Danger", scam: "This is a scam!", hangup: "Hang up",
-    sentQ: "Did you send any money?", yes: "Yes, I did", no: "No",
+    hello1: "Namaste,", hello2: "shall I guard this call?", protect: "Tap to protect", hint: "Put the call on speaker · Never recorded",
+    safe: "All safe.", listening: "I’m listening.", careful: "Careful.", carefulSub: "Something’s wrong.",
+    sayIdle: "Listening to the call…", info: "Info", stop: "Stop", danger: "Danger", scam1: "This is", scam2: "a scam.", hangNow: "Hang up now.", hangup: "Hang up",
+    theySaid: "They said:", callEnded: "Call ended", sent1: "Did you send", sent2: "any money?", yes: "Yes, I did", no: "No",
+    tellMe: "Or just tell me what happened…", help1: "Don’t worry.", help2: "Let’s get help.",
     call1930: "Call 1930 now", fast: "The sooner you call, the better the chance to stop the money.",
     tell: "Tell us what happened", speak: "Tap and speak", speaking: "Listening… tap to finish",
     placeholder: "Or type here", make: "Write my complaint", making: "Writing…", copy: "Copy", copied: "Copied ✓",
@@ -27,11 +27,11 @@ const T = {
       lottery_prize: "No real prize asks you to pay a fee.", investment: "No one can promise guaranteed returns.", none: "Don’t share OTP, PIN or send money." },
   },
   hi: {
-    protect: "कॉल सुरक्षित करें", hint: "कॉल को स्पीकर पर रखें, फिर बटन दबाएँ", private: "आपकी आवाज़ रिकॉर्ड नहीं होती",
-    safe: "सब ठीक है", listening: "कवच सुन रहा है। खतरा हुआ तो बोलेगा।",
-    careful: "सावधान", carefulSub: "कुछ गड़बड़ लग रहा है। OTP या पैसे मत दीजिए।",
-    stop: "बंद करें", danger: "खतरा", scam: "यह फ्रॉड है!", hangup: "फ़ोन काटें",
-    sentQ: "क्या आपने पैसे भेजे?", yes: "हाँ, भेजे", no: "नहीं",
+    hello1: "नमस्ते,", hello2: "क्या मैं इस कॉल की रक्षा करूँ?", protect: "दबाकर सुरक्षित करें", hint: "कॉल स्पीकर पर रखें · कुछ रिकॉर्ड नहीं होता",
+    safe: "सब ठीक है।", listening: "मैं सुन रहा हूँ।", careful: "सावधान।", carefulSub: "कुछ गड़बड़ है।",
+    sayIdle: "कॉल सुन रहा हूँ…", info: "जानकारी", stop: "बंद", danger: "खतरा", scam1: "यह", scam2: "फ्रॉड है।", hangNow: "फ़ोन काटिए।", hangup: "फ़ोन काटें",
+    theySaid: "उन्होंने कहा:", callEnded: "कॉल खत्म", sent1: "क्या आपने", sent2: "पैसे भेजे?", yes: "हाँ, भेजे", no: "नहीं",
+    tellMe: "या बस बताइए क्या हुआ…", help1: "घबराइए मत।", help2: "मदद लेते हैं।",
     call1930: "अभी 1930 पर कॉल करें", fast: "जितनी जल्दी कॉल करेंगे, पैसे रुकने का मौका उतना ज़्यादा।",
     tell: "बताइए क्या हुआ", speak: "दबाइए और बोलिए", speaking: "सुन रहा है… पूरा होने पर दबाइए",
     placeholder: "या यहाँ लिखिए", make: "मेरी शिकायत लिखें", making: "लिख रहा है…", copy: "कॉपी करें", copied: "कॉपी हो गया ✓",
@@ -63,10 +63,11 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
   $("description").placeholder = t("placeholder");
-  document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  $("langQuick").textContent = lang === "en" ? "हिंदी" : "EN";
+  document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
   renderRisk(lastRisk);
 }
-document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => {
+document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
   lang = b.dataset.lang;
   try { localStorage.setItem("kavach-lang", lang); } catch (_) {}
   applyLang();
@@ -74,8 +75,11 @@ document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("cli
 
 function show(screen) {
   app.dataset.screen = screen;
-  const colors = { listen: app.dataset.level === "yellow" ? "#FFF4E0" : "#EAF3DE", danger: "#E24B4A" };
-  $("themeColor").setAttribute("content", colors[screen] || "#FFFFFF");
+  $("themeColor").setAttribute("content", "#05060A");
+  if (screen === "danger") $("topTag").textContent = T[lang].types[lastRisk.scam_type] || T[lang].types.none;
+  else if (screen === "after" || screen === "help") $("topTag").textContent = t("callEnded");
+  else if (screen === "ready") $("topTag").textContent = "";
+  $("brand").textContent = screen === "danger" ? "⚠ " + t("danger") : "Kavach";
 }
 
 function toast(msg, ms = 6000) {
@@ -86,13 +90,13 @@ function toast(msg, ms = 6000) {
 function renderRisk(r) {
   app.dataset.level = r.level;
   $("riskScore").textContent = r.score ?? 0;
-  $("scamType").textContent = T[lang].types[r.scam_type] || T[lang].types.none;
   $("dangerWhy").textContent = T[lang].why[r.scam_type] || T[lang].why.none;
   $("listenTitle").textContent = r.level === "yellow" ? t("careful") : t("safe");
   $("listenSub").textContent = r.level === "yellow" ? t("carefulSub") : t("listening");
   $("flags").innerHTML = "";
   (r.flags || []).slice(0, 8).forEach((f) => { const s = document.createElement("span"); s.className = "flag"; s.textContent = f; $("flags").appendChild(s); });
-  if (app.dataset.screen === "listen") show("listen");
+  if (app.dataset.screen === "danger") $("topTag").textContent = T[lang].types[r.scam_type] || T[lang].types.none;
+  if (r.level !== "green" && (r.flags || []).length) $("dangerSay").textContent = `${t("theySaid")} “${r.flags[0]}”`;
 }
 
 function addLine(text) {
@@ -125,7 +129,7 @@ function startTimer() {
   startedAt = Date.now(); clearInterval(timerId);
   timerId = setInterval(() => {
     const s = Math.floor((Date.now() - startedAt) / 1000);
-    $("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    if (app.dataset.screen === "listen") $("topTag").textContent = `● ${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   }, 1000);
 }
 
@@ -136,7 +140,7 @@ function onMessage(ev) {
     else { show("listen"); startTimer(); }
   } else if (m.type === "transcript") {
     if (mode === "describe") $("description").value = `${$("description").value} ${m.text}`.trim();
-    else { callLines.push(m.text); addLine(m.text); }
+    else { callLines.push(m.text); addLine(m.text); $("liveSay").textContent = `“${m.text.length > 90 ? m.text.slice(0, 88) + "…" : m.text}”`; }
   } else if (m.type === "risk") {
     lastRisk = m; renderRisk(m);
     const rank = { green: 0, yellow: 1, red: 2 };
@@ -186,6 +190,7 @@ function stopMic() {
 function resetCall() {
   callLines = []; peak = "green"; lastRisk = { level: "green", scam_type: "none", score: 0, flags: [] };
   $("transcript").innerHTML = `<p class="muted">${t("empty")}</p>`;
+  $("liveSay").textContent = t("sayIdle"); $("dangerSay").textContent = "";
   $("familyChip").hidden = true; renderRisk(lastRisk);
 }
 
@@ -219,6 +224,12 @@ $("stopBtn").addEventListener("click", endCall);
 $("hangupBtn").addEventListener("click", () => { endCall(); show("after"); });
 $("noBtn").addEventListener("click", () => { sayLine("safe"); show("ready"); });
 $("yesBtn").addEventListener("click", () => { sayLine("money_sent"); show("help"); });
+$("langQuick").addEventListener("click", () => {
+  lang = lang === "en" ? "hi" : "en"; try { localStorage.setItem("kavach-lang", lang); } catch (_) {} applyLang();
+});
+$("infoBtn").addEventListener("click", () => { $("drawer").open = true; $("drawer").scrollIntoView({ behavior: "smooth" }); });
+$("afterDone").addEventListener("click", () => show("ready"));
+$("afterMic").addEventListener("click", () => { sayLine("money_sent"); show("help"); startDescribe(); });
 $("doneBtn").addEventListener("click", () => {
   $("description").value = ""; $("complaintText").hidden = true; $("complaintActions").hidden = true; show("ready");
 });

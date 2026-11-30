@@ -3,22 +3,25 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#FFFFFF" id="themeColor" />
+  <meta name="theme-color" content="#05060A" id="themeColor" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Kavach</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..800&family=Noto+Sans+Devanagari:wght@400..700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:ital,wght@0,200..700;1,300&family=Noto+Sans+Devanagari:wght@300..700&family=JetBrains+Mono:wght@500&display=swap" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
 <div class="shell">
   <main class="app" id="app" data-screen="ready" data-level="green">
+    <div class="glow" aria-hidden="true"></div><div class="glow2" aria-hidden="true"></div>
 
-    <header class="bar">
-      <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/></svg> Kavach</span>
-      <span class="bar-right" id="barRight">
-        <span class="lang" role="group" aria-label="Language">
+    <header class="top">
+      <span class="brand" id="brand">Kavach</span>
+      <span class="top-right">
+        <span class="mono" id="topTag"></span>
+        <span class="seg" role="group" aria-label="Language">
           <button data-lang="en" aria-pressed="true">English</button>
           <button data-lang="hi" aria-pressed="false">हिंदी</button>
         </span>
@@ -27,67 +30,82 @@
 
     <!-- 1 · Ready -->
     <section class="screen s-ready">
+      <h1 class="head"><span data-t="hello1">Namaste,</span><br><b data-t="hello2">shall I guard this call?</b></h1>
       <div class="center">
-        <button class="big-btn" id="startBtn">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/></svg>
-          <span data-t="protect">Protect call</span>
+        <button class="sphere" id="startBtn" aria-label="Protect call">
+          <svg viewBox="0 0 210 210" aria-hidden="true"><defs>
+            <linearGradient id="ir" x1="0" x2="1"><stop offset="0" stop-color="#9DB8FF" stop-opacity="0"/><stop offset=".25" stop-color="#8FA8FF"/><stop offset=".5" stop-color="#F4B8C8"/><stop offset=".72" stop-color="#FFD9B8"/><stop offset="1" stop-color="#C9D8FF" stop-opacity="0"/></linearGradient>
+            <filter id="bl"><feGaussianBlur stdDeviation="4"/></filter></defs>
+            <g class="wave"><path d="M22 112 C62 92 96 124 132 106 S185 94 192 100" stroke="url(#ir)" stroke-width="10" fill="none" filter="url(#bl)" opacity=".9"/>
+            <path d="M22 112 C62 92 96 124 132 106 S185 94 192 100" stroke="url(#ir)" stroke-width="2" fill="none"/>
+            <path d="M34 120 C74 108 108 130 150 116" stroke="#fff" stroke-width="1" fill="none" opacity=".55"/></g>
+          </svg>
         </button>
-        <p class="hint" data-t="hint">Put the call on speaker, then press the button</p>
+        <span class="mono pearl" data-t="protect">Tap to protect</span>
       </div>
-      <p class="foot"><span aria-hidden="true">🔒</span> <span data-t="private">Your voice is never recorded</span></p>
+      <p class="foot" data-t="hint">Put the call on speaker · Never recorded</p>
     </section>
 
-    <!-- 2 · Listening (green) and caution (amber) -->
+    <!-- 2 · Listening -->
     <section class="screen s-listen">
-      <div class="center">
-        <div class="pulse" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 10a6 6 0 1 1 12 0c0 3-2 4-3 5.5S14 19 12 20M9 10a3 3 0 0 1 6 0"/></svg></div>
-        <p class="title" id="listenTitle" data-t="safe">All safe</p>
-        <p class="sub" id="listenSub" data-t="listening">Kavach is listening. It will speak up if it hears a scam.</p>
-        <p class="timer" id="timer">00:00</p>
+      <h1 class="head"><span id="listenTitle" data-t="safe">All safe.</span><br><b id="listenSub" data-t="listening">I’m listening.</b></h1>
+      <div class="spacer"></div>
+      <p class="say" id="liveSay" data-t="sayIdle">Listening to the call…</p>
+      <div class="bar">
+        <button class="rb" id="langQuick">हिंदी</button>
+        <button class="cb green" id="stopBtn" data-t="stop">Stop</button>
+        <button class="rb" id="infoBtn" data-t="info">Info</button>
       </div>
-      <button class="wide-btn soft" id="stopBtn" data-t="stop">Stop</button>
     </section>
 
-    <!-- 3 · Danger (red) -->
+    <!-- 3 · Danger -->
     <section class="screen s-danger">
-      <div class="danger-top"><span>⚠</span> <span data-t="danger">Danger</span> · <span id="scamType"></span></div>
-      <div class="danger-body">
-        <p class="danger-title" data-t="scam">This is a scam!</p>
-        <p class="danger-why" id="dangerWhy"></p>
-        <p class="chip" id="familyChip" hidden><span aria-hidden="true">✓</span> <span id="familyText"></span></p>
+      <h1 class="head big"><span data-t="scam1">This is</span><br><b class="red" data-t="scam2">a scam.</b></h1>
+      <p class="why"><span id="dangerWhy"></span> <b data-t="hangNow">Hang up now.</b></p>
+      <p class="chipwrap"><span class="chip" id="familyChip" hidden>✓ <span id="familyText"></span></span></p>
+      <div class="spacer"></div>
+      <p class="say" id="dangerSay"></p>
+      <div class="bar center-bar">
+        <button class="cb white" id="hangupBtn" aria-label="Hang up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c5-5 13-5 18 0l-2.5 2.5-3.5-1.5v-2.5c-2-.7-4-.7-6 0V16l-3.5 1.5z"/></svg></button>
       </div>
-      <button class="wide-btn white" id="hangupBtn"><span aria-hidden="true">✆</span> <span data-t="hangup">Hang up</span></button>
+      <p class="mono under" data-t="hangup">Hang up</p>
     </section>
 
     <!-- 4 · After the call -->
     <section class="screen s-after">
-      <div class="center">
-        <p class="title dark" data-t="sentQ">Did you send any money?</p>
-        <button class="wide-btn red" id="yesBtn" data-t="yes">Yes, I did</button>
-        <button class="wide-btn green" id="noBtn" data-t="no">No</button>
+      <h1 class="head"><span data-t="sent1">Did you send</span><br><b data-t="sent2">any money?</b></h1>
+      <div class="choices">
+        <button class="pill white-pill" id="yesBtn" data-t="yes">Yes, I did</button>
+        <button class="pill ghost-pill" id="noBtn" data-t="no">No</button>
+      </div>
+      <div class="spacer"></div>
+      <p class="say" data-t="tellMe">Or just tell me what happened…</p>
+      <div class="bar">
+        <a class="rb" href="tel:1930">1930</a>
+        <button class="cb pearl-btn" id="afterMic" aria-label="Speak"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        <button class="rb" id="afterDone" data-t="done">Done</button>
       </div>
     </section>
 
     <!-- 5 · Help: 1930 + voice complaint -->
     <section class="screen s-help">
-      <a class="wide-btn red call" href="tel:1930"><span aria-hidden="true">✆</span> <span data-t="call1930">Call 1930 now</span></a>
-      <p class="hint small" data-t="fast">The sooner you call, the better the chance to stop the money.</p>
-      <p class="label" data-t="tell">Tell us what happened</p>
-      <button class="mic-btn" id="micBtn"><span class="mic-dot" aria-hidden="true"></span> <span id="micText" data-t="speak">Tap and speak</span></button>
-      <textarea id="description" rows="3" data-tp="placeholder" placeholder="Or type here"></textarea>
-      <button class="wide-btn dark-btn" id="complaintBtn" data-t="make">Write my complaint</button>
+      <h1 class="head small"><span data-t="help1">Don’t worry.</span><br><b data-t="help2">Let’s get help.</b></h1>
+      <a class="pill red-pill" href="tel:1930" data-t="call1930">Call 1930 now</a>
+      <p class="note" data-t="fast">The sooner you call, the better the chance to stop the money.</p>
+      <button class="pill ghost-pill mic" id="micBtn"><span class="dot" aria-hidden="true"></span> <span id="micText" data-t="speak">Tap and speak</span></button>
+      <textarea id="description" rows="3" placeholder="Or type here"></textarea>
+      <button class="pill white-pill" id="complaintBtn" data-t="make">Write my complaint</button>
       <pre class="complaint" id="complaintText" hidden></pre>
       <div class="row" id="complaintActions" hidden>
-        <button class="wide-btn soft" id="copyBtn" data-t="copy">Copy</button>
-        <a class="wide-btn soft" href="https://cybercrime.gov.in" target="_blank" rel="noopener" data-t="portal">Open portal</a>
+        <button class="pill ghost-pill sm" id="copyBtn" data-t="copy">Copy</button>
+        <a class="pill ghost-pill sm" href="https://cybercrime.gov.in" target="_blank" rel="noopener" data-t="portal">Open portal</a>
       </div>
-      <button class="link-btn" id="doneBtn" data-t="done">Done</button>
+      <button class="link" id="doneBtn" data-t="done">Done</button>
     </section>
 
     <p class="toast" id="toast" role="alert" hidden></p>
   </main>
 
-  <!-- For the family and for judges: what was heard, and scripted demos -->
   <details class="drawer" id="drawer">
     <summary data-t="details">Call details and demo</summary>
     <p class="d-label" data-t="heard">What Kavach heard</p>
