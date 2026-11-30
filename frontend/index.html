@@ -1,87 +1,103 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" id="themeColor" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Kavach</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400..800&family=Noto+Sans+Devanagari:wght@400..700&display=swap" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
-  <main class="app" id="app" data-state="idle" data-level="green">
-    <header class="top">
-      <div class="brand">
-        <span class="shield" aria-hidden="true">🛡</span>
-        <span class="name">Kavach</span>
-      </div>
-      <span class="privacy">Aapki awaaz record nahi hoti</span>
+<div class="shell">
+  <main class="app" id="app" data-screen="ready" data-level="green">
+
+    <header class="bar">
+      <span class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/></svg> Kavach</span>
+      <span class="bar-right" id="barRight">
+        <span class="lang" role="group" aria-label="Language">
+          <button data-lang="en" aria-pressed="true">English</button>
+          <button data-lang="hi" aria-pressed="false">हिंदी</button>
+        </span>
+      </span>
     </header>
 
-    <section class="hero">
-      <button id="kavachBtn" class="kavach-btn" aria-pressed="false">
-        <span class="btn-main">KAVACH</span>
-        <span class="btn-sub" id="btnSub">Dabaiye aur call speaker pe rakhiye</span>
-      </button>
-      <p class="status" id="status">Taiyaar hai</p>
-    </section>
-
-    <section class="risk-card" id="riskCard" hidden>
-      <div class="risk-head">
-        <span class="risk-label" id="riskLabel">Sab theek hai</span>
-        <span class="risk-score" id="riskScore">0</span>
+    <!-- 1 · Ready -->
+    <section class="screen s-ready">
+      <div class="center">
+        <button class="big-btn" id="startBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z"/></svg>
+          <span data-t="protect">Protect call</span>
+        </button>
+        <p class="hint" data-t="hint">Put the call on speaker, then press the button</p>
       </div>
-      <div class="meter"><div class="meter-fill" id="meterFill"></div></div>
-      <p class="risk-type" id="riskType"></p>
-      <div class="flags" id="flags"></div>
+      <p class="foot"><span aria-hidden="true">🔒</span> <span data-t="private">Your voice is never recorded</span></p>
     </section>
 
-    <section class="speak-card" id="speakCard" hidden>
-      <span class="speak-icon" aria-hidden="true">🔊</span>
-      <p id="speakText"></p>
-    </section>
-
-    <section class="alert-card" id="alertCard" hidden>
-      <h2 id="alertTitle">Parivaar ko WhatsApp bheja gaya</h2>
-      <pre id="alertBody"></pre>
-    </section>
-
-    <section class="after-card" id="afterCard" hidden>
-      <h2>Kya aapne kisi ko paise bheje?</h2>
-      <div class="choice">
-        <button class="big yes" id="sentYes">Haan, bheje</button>
-        <button class="big no" id="sentNo">Nahi</button>
+    <!-- 2 · Listening (green) and caution (amber) -->
+    <section class="screen s-listen">
+      <div class="center">
+        <div class="pulse" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 10a6 6 0 1 1 12 0c0 3-2 4-3 5.5S14 19 12 20M9 10a3 3 0 0 1 6 0"/></svg></div>
+        <p class="title" id="listenTitle" data-t="safe">All safe</p>
+        <p class="sub" id="listenSub" data-t="listening">Kavach is listening. It will speak up if it hears a scam.</p>
+        <p class="timer" id="timer">00:00</p>
       </div>
-      <div id="helpBox" hidden>
-        <a class="call-1930" href="tel:1930">📞 1930 par call kijiye</a>
-        <p class="hint">Jitni jaldi call karenge, paise rukne ka mauka utna zyada.</p>
-        <label for="description">Kya hua, bolkar ya likhkar bataiye</label>
-        <textarea id="description" rows="4" placeholder="Jaise: maine 50,000 rupaye UPI se bheje..."></textarea>
-        <div class="choice">
-          <button class="big" id="speakDesc">🎤 Bolkar bataiye</button>
-          <button class="big primary" id="makeComplaint">Shikayat taiyaar kijiye</button>
-        </div>
-        <pre class="complaint" id="complaintText" hidden></pre>
-        <div class="choice" id="complaintActions" hidden>
-          <button class="big" id="copyComplaint">Copy kijiye</button>
-          <a class="big link" href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in kholiye</a>
-        </div>
+      <button class="wide-btn soft" id="stopBtn" data-t="stop">Stop</button>
+    </section>
+
+    <!-- 3 · Danger (red) -->
+    <section class="screen s-danger">
+      <div class="danger-top"><span>⚠</span> <span data-t="danger">Danger</span> · <span id="scamType"></span></div>
+      <div class="danger-body">
+        <p class="danger-title" data-t="scam">This is a scam!</p>
+        <p class="danger-why" id="dangerWhy"></p>
+        <p class="chip" id="familyChip" hidden><span aria-hidden="true">✓</span> <span id="familyText"></span></p>
+      </div>
+      <button class="wide-btn white" id="hangupBtn"><span aria-hidden="true">✆</span> <span data-t="hangup">Hang up</span></button>
+    </section>
+
+    <!-- 4 · After the call -->
+    <section class="screen s-after">
+      <div class="center">
+        <p class="title dark" data-t="sentQ">Did you send any money?</p>
+        <button class="wide-btn red" id="yesBtn" data-t="yes">Yes, I did</button>
+        <button class="wide-btn green" id="noBtn" data-t="no">No</button>
       </div>
     </section>
 
-    <section class="transcript-card">
-      <h2>Call mein kya bola ja raha hai</h2>
-      <div id="transcript" class="transcript" aria-live="polite">
-        <p class="placeholder">Kavach shuru karne ke baad yahan baat-cheet dikhegi.</p>
+    <!-- 5 · Help: 1930 + voice complaint -->
+    <section class="screen s-help">
+      <a class="wide-btn red call" href="tel:1930"><span aria-hidden="true">✆</span> <span data-t="call1930">Call 1930 now</span></a>
+      <p class="hint small" data-t="fast">The sooner you call, the better the chance to stop the money.</p>
+      <p class="label" data-t="tell">Tell us what happened</p>
+      <button class="mic-btn" id="micBtn"><span class="mic-dot" aria-hidden="true"></span> <span id="micText" data-t="speak">Tap and speak</span></button>
+      <textarea id="description" rows="3" data-tp="placeholder" placeholder="Or type here"></textarea>
+      <button class="wide-btn dark-btn" id="complaintBtn" data-t="make">Write my complaint</button>
+      <pre class="complaint" id="complaintText" hidden></pre>
+      <div class="row" id="complaintActions" hidden>
+        <button class="wide-btn soft" id="copyBtn" data-t="copy">Copy</button>
+        <a class="wide-btn soft" href="https://cybercrime.gov.in" target="_blank" rel="noopener" data-t="portal">Open portal</a>
       </div>
+      <button class="link-btn" id="doneBtn" data-t="done">Done</button>
     </section>
 
-    <details class="demo">
-      <summary>Demo mode (bina call ke try kijiye)</summary>
-      <div class="demo-buttons" id="demoButtons"></div>
-    </details>
-
-    <p class="error" id="error" role="alert" hidden></p>
+    <p class="toast" id="toast" role="alert" hidden></p>
   </main>
 
-  <script src="/static/app.js"></script>
+  <!-- For the family and for judges: what was heard, and scripted demos -->
+  <details class="drawer" id="drawer">
+    <summary data-t="details">Call details and demo</summary>
+    <p class="d-label" data-t="heard">What Kavach heard</p>
+    <div class="transcript" id="transcript"><p class="muted" data-t="empty">Nothing yet.</p></div>
+    <div class="d-row"><span data-t="risk">Risk</span><b id="riskScore">0</b></div>
+    <div class="flags" id="flags"></div>
+    <p class="d-label" data-t="demo">Try a demo call (no phone needed)</p>
+    <div class="demo-list" id="demoButtons"></div>
+  </details>
+</div>
+<script src="/static/app.js"></script>
 </body>
 </html>

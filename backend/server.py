@@ -82,6 +82,18 @@ class ComplaintIn(BaseModel):
     description: str = ""
 
 
+class SpeakIn(BaseModel):
+    key: str
+    lang: str = "en"
+
+
+@app.post("/api/speak")
+async def speak_line(body: SpeakIn):
+    if body.key not in voice.LINES["en"]:
+        return {"text": "", "audio": None}
+    return {"text": voice.text(body.key, body.lang), "audio": await voice.get_audio(make_client(), body.key, body.lang)}
+
+
 @app.post("/api/complaint")
 async def make_complaint(body: ComplaintIn):
     text = await complaint.draft(make_client(), body.lines, body.description)
@@ -170,6 +182,7 @@ async def run_live(ws: WebSocket, client, guardian: Guardian | None):
 async def listen(ws: WebSocket):
     await ws.accept()
     mode = ws.query_params.get("mode", "guard")
+    lang = ws.query_params.get("lang", "en")
     client = make_client()
 
     async def send(payload):
@@ -177,12 +190,12 @@ async def listen(ws: WebSocket):
 
     try:
         if mode == "demo":
-            await run_demo(ws, Guardian(client, send))
+            await run_demo(ws, Guardian(client, send, lang))
         elif client is None:
             await ws.send_json({"type": "error",
                                 "message": "Sarvam key not set, so live listening is off. Try Demo mode, or add SARVAM_API_KEY to .env."})
         else:
-            await run_live(ws, client, Guardian(client, send) if mode == "guard" else None)
+            await run_live(ws, client, Guardian(client, send, lang) if mode == "guard" else None)
     except Exception as exc:  # bad key, no internet, browser closed...
         log.warning("Session ended with: %r", exc)
         try:

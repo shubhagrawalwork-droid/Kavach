@@ -12,8 +12,9 @@ WINDOW_LINES = 14  # how much recent conversation the detectors look at
 
 
 class Guardian:
-    def __init__(self, client, send):
+    def __init__(self, client, send, lang="en"):
         self.client = client  # AsyncSarvamAI or None
+        self.lang = voice.norm_lang(lang)
         self.send = send  # async callable(dict)
         self.lines: list[str] = []
         self.llm_result: brain.LLMResult | None = None
@@ -34,8 +35,8 @@ class Guardian:
         await self.speak("intro")
 
     async def speak(self, key: str):
-        audio = await voice.get_audio(self.client, key)
-        await self.send({"type": "speak", "key": key, "text": voice.LINES[key], "audio": audio})
+        audio = await voice.get_audio(self.client, key, self.lang)
+        await self.send({"type": "speak", "key": key, "text": voice.text(key, self.lang), "audio": audio})
 
     async def add_line(self, text: str):
         text = text.strip()

@@ -1,237 +1,277 @@
-// Kavach: big button -> mic -> server (Sarvam STT + scam brain) -> live risk, spoken warnings,
-// family alert, and the after-call help flow.
+// Kavach mobile app: one big button -> listen -> scam brain -> warn aloud, alert family, help after.
 const $ = (id) => document.getElementById(id);
 const app = $("app");
-const btn = $("kavachBtn");
 
-let socket = null;
-let audioCtx = null;
-let micStream = null;
-let workletNode = null;
-let mode = "guard";
-let callLines = [];
-let audioQueue = Promise.resolve();
+const T = {
+  en: {
+    protect: "Protect call", hint: "Put the call on speaker, then press the button", private: "Your voice is never recorded",
+    safe: "All safe", listening: "Kavach is listening. It will speak up if it hears a scam.",
+    careful: "Be careful", carefulSub: "Something sounds wrong. Don’t share any OTP or money.",
+    stop: "Stop", danger: "Danger", scam: "This is a scam!", hangup: "Hang up",
+    sentQ: "Did you send any money?", yes: "Yes, I did", no: "No",
+    call1930: "Call 1930 now", fast: "The sooner you call, the better the chance to stop the money.",
+    tell: "Tell us what happened", speak: "Tap and speak", speaking: "Listening… tap to finish",
+    placeholder: "Or type here", make: "Write my complaint", making: "Writing…", copy: "Copy", copied: "Copied ✓",
+    portal: "Open portal", done: "Done", details: "Call details and demo", heard: "What Kavach heard",
+    empty: "Nothing yet.", risk: "Risk", demo: "Try a demo call (no phone needed)",
+    family: "Your family has been alerted", familyDemo: "Family alert ready (demo mode)",
+    noKey: "Sarvam key not set, so live listening is off. Open “Call details and demo” below to try a demo call.",
+    noMic: "Microphone permission is needed. Allow it in your browser settings and try again.",
+    noServer: "Can’t reach Kavach. Check your internet and try again.",
+    noComplaint: "Couldn’t write the complaint. Please call 1930 directly.",
+    types: { digital_arrest: "Fake police", bank_kyc: "Fake bank", otp_or_upi_pin: "OTP / PIN theft", remote_access_app: "Screen-share trick",
+      electricity_bill: "Fake electricity board", family_emergency: "Fake emergency", lottery_prize: "Fake prize", investment: "Fake investment", none: "Scam call" },
+    why: { digital_arrest: "Police never arrest anyone over the phone.", bank_kyc: "Banks never ask for KYC or OTP on a call.",
+      otp_or_upi_pin: "Never share your OTP or UPI PIN. Banks never ask.", remote_access_app: "Don’t install any app or share your screen.",
+      electricity_bill: "The electricity board never asks for money like this.", family_emergency: "Call your family member on their own number first.",
+      lottery_prize: "No real prize asks you to pay a fee.", investment: "No one can promise guaranteed returns.", none: "Don’t share OTP, PIN or send money." },
+  },
+  hi: {
+    protect: "कॉल सुरक्षित करें", hint: "कॉल को स्पीकर पर रखें, फिर बटन दबाएँ", private: "आपकी आवाज़ रिकॉर्ड नहीं होती",
+    safe: "सब ठीक है", listening: "कवच सुन रहा है। खतरा हुआ तो बोलेगा।",
+    careful: "सावधान", carefulSub: "कुछ गड़बड़ लग रहा है। OTP या पैसे मत दीजिए।",
+    stop: "बंद करें", danger: "खतरा", scam: "यह फ्रॉड है!", hangup: "फ़ोन काटें",
+    sentQ: "क्या आपने पैसे भेजे?", yes: "हाँ, भेजे", no: "नहीं",
+    call1930: "अभी 1930 पर कॉल करें", fast: "जितनी जल्दी कॉल करेंगे, पैसे रुकने का मौका उतना ज़्यादा।",
+    tell: "बताइए क्या हुआ", speak: "दबाइए और बोलिए", speaking: "सुन रहा है… पूरा होने पर दबाइए",
+    placeholder: "या यहाँ लिखिए", make: "मेरी शिकायत लिखें", making: "लिख रहा है…", copy: "कॉपी करें", copied: "कॉपी हो गया ✓",
+    portal: "पोर्टल खोलें", done: "हो गया", details: "कॉल की जानकारी और डेमो", heard: "कवच ने क्या सुना",
+    empty: "अभी कुछ नहीं।", risk: "खतरा", demo: "डेमो कॉल आज़माएँ (फ़ोन की ज़रूरत नहीं)",
+    family: "परिवार को बता दिया गया है", familyDemo: "परिवार को अलर्ट तैयार (डेमो)",
+    noKey: "Sarvam key नहीं मिली, लाइव सुनना बंद है। नीचे “कॉल की जानकारी और डेमो” खोलकर डेमो आज़माएँ।",
+    noMic: "माइक्रोफ़ोन की अनुमति चाहिए। ब्राउज़र सेटिंग में अनुमति दें और फिर से दबाएँ।",
+    noServer: "कवच से जुड़ नहीं पाए। इंटरनेट देखें और फिर से कोशिश करें।",
+    noComplaint: "शिकायत नहीं लिख पाए। सीधे 1930 पर कॉल करें।",
+    types: { digital_arrest: "नकली पुलिस", bank_kyc: "नकली बैंक", otp_or_upi_pin: "OTP / PIN की चोरी", remote_access_app: "स्क्रीन शेयर धोखा",
+      electricity_bill: "नकली बिजली विभाग", family_emergency: "नकली इमरजेंसी", lottery_prize: "नकली इनाम", investment: "नकली निवेश", none: "फ्रॉड कॉल" },
+    why: { digital_arrest: "पुलिस कभी फ़ोन पर अरेस्ट नहीं करती।", bank_kyc: "बैंक फ़ोन पर KYC या OTP नहीं माँगता।",
+      otp_or_upi_pin: "OTP या UPI पिन किसी को मत बताइए।", remote_access_app: "कोई ऐप डाउनलोड या स्क्रीन शेयर मत कीजिए।",
+      electricity_bill: "बिजली विभाग ऐसे पैसे नहीं माँगता।", family_emergency: "पहले परिवार वाले को उनके नंबर पर कॉल कीजिए।",
+      lottery_prize: "इनाम के लिए पैसे नहीं देने पड़ते।", investment: "कोई पक्का मुनाफ़ा नहीं दे सकता।", none: "OTP, पिन या पैसे मत दीजिए।" },
+  },
+};
 
-const LEVEL_TEXT = { green: "Sab theek hai", yellow: "Saavdhaan", red: "KHATRA: yeh fraud hai" };
+let lang = "en";
+try { lang = localStorage.getItem("kavach-lang") || "en"; } catch (_) {}
+const t = (k) => T[lang][k] ?? T.en[k];
 
-function setState(state, statusText, subText) {
-  app.dataset.state = state;
-  $("status").textContent = statusText;
-  if (subText) $("btnSub").textContent = subText;
-  btn.setAttribute("aria-pressed", state === "listening" ? "true" : "false");
+let socket = null, audioCtx = null, micStream = null, workletNode = null;
+let mode = "guard", running = false, peak = "green", lastRisk = { level: "green", scam_type: "none" };
+let callLines = [], timerId = null, startedAt = 0, audioQueue = Promise.resolve(), keyLoaded = true;
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+  $("description").placeholder = t("placeholder");
+  document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  renderRisk(lastRisk);
+}
+document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => {
+  lang = b.dataset.lang;
+  try { localStorage.setItem("kavach-lang", lang); } catch (_) {}
+  applyLang();
+}));
+
+function show(screen) {
+  app.dataset.screen = screen;
+  const colors = { listen: app.dataset.level === "yellow" ? "#FFF4E0" : "#EAF3DE", danger: "#E24B4A" };
+  $("themeColor").setAttribute("content", colors[screen] || "#FFFFFF");
 }
 
-function showError(message) { $("error").textContent = message; $("error").hidden = false; }
-function clearError() { $("error").hidden = true; $("error").textContent = ""; }
+function toast(msg, ms = 6000) {
+  $("toast").textContent = msg; $("toast").hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => ($("toast").hidden = true), ms);
+}
 
-function addTranscriptLine(text) {
+function renderRisk(r) {
+  app.dataset.level = r.level;
+  $("riskScore").textContent = r.score ?? 0;
+  $("scamType").textContent = T[lang].types[r.scam_type] || T[lang].types.none;
+  $("dangerWhy").textContent = T[lang].why[r.scam_type] || T[lang].why.none;
+  $("listenTitle").textContent = r.level === "yellow" ? t("careful") : t("safe");
+  $("listenSub").textContent = r.level === "yellow" ? t("carefulSub") : t("listening");
+  $("flags").innerHTML = "";
+  (r.flags || []).slice(0, 8).forEach((f) => { const s = document.createElement("span"); s.className = "flag"; s.textContent = f; $("flags").appendChild(s); });
+  if (app.dataset.screen === "listen") show("listen");
+}
+
+function addLine(text) {
   const box = $("transcript");
-  const placeholder = box.querySelector(".placeholder");
-  if (placeholder) placeholder.remove();
-  const p = document.createElement("p");
-  p.textContent = text;
-  box.appendChild(p);
+  box.querySelector(".muted")?.remove();
+  const p = document.createElement("p"); p.textContent = text; box.appendChild(p);
   box.scrollTop = box.scrollHeight;
 }
 
-function resetCall() {
-  callLines = [];
-  $("transcript").innerHTML = '<p class="placeholder">Sun rahi hoon...</p>';
-  ["alertCard", "afterCard", "speakCard", "helpBox", "complaintText", "complaintActions"].forEach((id) => ($(id).hidden = true));
-  $("description").value = "";
-  showRisk({ level: "green", score: 0, flags: [], scam_type_hindi: "" });
-  $("riskCard").hidden = false;
-}
-
-function showRisk(r) {
-  app.dataset.level = r.level;
-  $("riskLabel").textContent = LEVEL_TEXT[r.level];
-  $("riskScore").textContent = r.score;
-  $("meterFill").style.width = `${Math.max(3, r.score)}%`;
-  $("riskType").textContent = r.level === "green" ? "" : r.scam_type_hindi;
-  $("flags").innerHTML = "";
-  (r.flags || []).slice(0, 6).forEach((f) => {
-    const s = document.createElement("span");
-    s.className = "flag";
-    s.textContent = f;
-    $("flags").appendChild(s);
-  });
-}
-
-// Play warnings one after another. Sarvam's Bulbul audio if we have it, else the browser's own Hindi voice.
 function speak(msg) {
-  $("speakText").textContent = msg.text;
-  $("speakCard").hidden = false;
   audioQueue = audioQueue.then(() => new Promise((resolve) => {
     if (msg.audio) {
       const a = new Audio(`data:audio/wav;base64,${msg.audio}`);
-      a.onended = resolve; a.onerror = resolve;
-      a.play().catch(resolve);
-    } else if ("speechSynthesis" in window) {
+      a.onended = resolve; a.onerror = resolve; a.play().catch(resolve);
+    } else if ("speechSynthesis" in window && msg.text) {
       const u = new SpeechSynthesisUtterance(msg.text);
-      u.lang = "hi-IN"; u.rate = 0.95;
-      u.onend = resolve; u.onerror = resolve;
-      speechSynthesis.speak(u);
+      u.lang = lang === "hi" ? "hi-IN" : "en-IN"; u.rate = 0.95;
+      u.onend = resolve; u.onerror = resolve; speechSynthesis.speak(u);
     } else resolve();
   }));
 }
+async function sayLine(key) {
+  try {
+    const r = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, lang }) });
+    speak(await r.json());
+  } catch (_) {}
+}
 
-function handleMessage(event) {
-  const msg = JSON.parse(event.data);
-  if (msg.type === "status" && msg.message === "listening") {
-    if (mode === "describe") setState("listening", "Boliye, main likh rahi hoon", "Ho gaya? Dabaiye");
-    else setState("listening", "Kavach sun rahi hai", "Band karne ke liye dabaiye");
-  } else if (msg.type === "transcript") {
-    if (mode === "describe") {
-      $("description").value = `${$("description").value} ${msg.text}`.trim();
-    } else {
-      callLines.push(msg.text);
-      addTranscriptLine(msg.text);
-    }
-  } else if (msg.type === "risk") {
-    showRisk(msg);
-  } else if (msg.type === "speak") {
-    speak(msg);
-  } else if (msg.type === "alert") {
-    $("alertTitle").textContent = msg.sent ? "✅ Parivaar ko WhatsApp bheja gaya"
-      : msg.demo ? "Demo: parivaar ko yeh WhatsApp jaayega" : "WhatsApp nahi ja paaya";
-    $("alertBody").textContent = msg.message + (msg.error ? `\n\n(${msg.error})` : "");
-    $("alertCard").hidden = false;
-  } else if (msg.type === "call_ended") {
-    if (msg.peak !== "green") $("afterCard").hidden = false;
-  } else if (msg.type === "error") {
-    showError(msg.message);
+function startTimer() {
+  startedAt = Date.now(); clearInterval(timerId);
+  timerId = setInterval(() => {
+    const s = Math.floor((Date.now() - startedAt) / 1000);
+    $("timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  }, 1000);
+}
+
+function onMessage(ev) {
+  const m = JSON.parse(ev.data);
+  if (m.type === "status" && m.message === "listening") {
+    if (mode === "describe") { $("micBtn").classList.add("on"); $("micText").textContent = t("speaking"); }
+    else { show("listen"); startTimer(); }
+  } else if (m.type === "transcript") {
+    if (mode === "describe") $("description").value = `${$("description").value} ${m.text}`.trim();
+    else { callLines.push(m.text); addLine(m.text); }
+  } else if (m.type === "risk") {
+    lastRisk = m; renderRisk(m);
+    const rank = { green: 0, yellow: 1, red: 2 };
+    if (rank[m.level] > rank[peak]) peak = m.level;
+    if (m.level === "red" && running) show("danger");
+  } else if (m.type === "speak") {
+    speak(m);
+  } else if (m.type === "alert") {
+    $("familyText").textContent = m.sent ? t("family") : t("familyDemo");
+    $("familyChip").hidden = false;
+  } else if (m.type === "call_ended") {
+    finishCall(m.peak);
+  } else if (m.type === "error") {
+    toast(m.message);
   }
 }
 
 async function openSocket(wsMode) {
   mode = wsMode;
-  const protocol = location.protocol === "https:" ? "wss" : "ws";
-  socket = new WebSocket(`${protocol}://${location.host}/ws/listen?mode=${wsMode}`);
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  socket = new WebSocket(`${proto}://${location.host}/ws/listen?mode=${wsMode}&lang=${lang}`);
   socket.binaryType = "arraybuffer";
-  socket.onmessage = handleMessage;
-  socket.onclose = () => { if (app.dataset.state !== "idle") stopMic(); };
-  const ok = await new Promise((resolve) => {
-    socket.onopen = () => resolve(true);
-    socket.onerror = () => resolve(false);
-    setTimeout(() => resolve(socket.readyState === WebSocket.OPEN), 8000);
+  socket.onmessage = onMessage;
+  socket.onclose = () => { if (mode === "describe") stopDescribe(false); };
+  const ok = await new Promise((res) => {
+    socket.onopen = () => res(true); socket.onerror = () => res(false);
+    setTimeout(() => res(socket.readyState === WebSocket.OPEN), 8000);
   });
-  if (!ok) showError("Server se connection nahi ho paaya. Kya run.bat chal raha hai?");
+  if (!ok) toast(t("noServer"));
   return ok;
 }
 
-async function startListening(wsMode = "guard") {
-  clearError();
-  setState("connecting", "Kavach jud rahi hai...", "Ruk jaiye");
-  try {
-    micStream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true },
-    });
-  } catch (err) {
-    setState("idle", "Taiyaar hai", "Dabaiye aur call speaker pe rakhiye");
-    showError("Microphone ki permission nahi mili. Address bar mein mic icon par click karke 'Allow' kijiye, phir dobara dabaiye.");
-    return;
-  }
-  if (wsMode === "guard") resetCall();
-  if (!(await openSocket(wsMode))) { stopMic(); return; }
-
+async function startMic() {
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
   audioCtx = new AudioContext();
   await audioCtx.audioWorklet.addModule("/static/mic-worklet.js");
-  const source = audioCtx.createMediaStreamSource(micStream);
   workletNode = new AudioWorkletNode(audioCtx, "mic-processor");
-  workletNode.port.onmessage = (e) => {
-    if (socket && socket.readyState === WebSocket.OPEN) socket.send(e.data);
-  };
-  source.connect(workletNode);
+  workletNode.port.onmessage = (e) => { if (socket && socket.readyState === WebSocket.OPEN) socket.send(e.data); };
+  audioCtx.createMediaStreamSource(micStream).connect(workletNode);
 }
-
 function stopMic() {
-  if (workletNode) { workletNode.disconnect(); workletNode = null; }
-  if (audioCtx) { audioCtx.close(); audioCtx = null; }
-  if (micStream) { micStream.getTracks().forEach((t) => t.stop()); micStream = null; }
-  setState("idle", "Taiyaar hai", "Dabaiye aur call speaker pe rakhiye");
+  workletNode?.disconnect(); workletNode = null;
+  audioCtx?.close(); audioCtx = null;
+  micStream?.getTracks().forEach((tr) => tr.stop()); micStream = null;
 }
 
-function stopListening() {
-  // Keep the socket open a few seconds so the last words and the after-call question arrive.
-  if (socket && socket.readyState === WebSocket.OPEN) {
-    try { socket.send("stop"); } catch (_) {}
-    const s = socket;
-    setTimeout(() => { try { s.close(); } catch (_) {} }, 8000);
-  }
-  stopMic();
+function resetCall() {
+  callLines = []; peak = "green"; lastRisk = { level: "green", scam_type: "none", score: 0, flags: [] };
+  $("transcript").innerHTML = `<p class="muted">${t("empty")}</p>`;
+  $("familyChip").hidden = true; renderRisk(lastRisk);
 }
 
-btn.addEventListener("click", () => {
-  if (app.dataset.state === "idle") startListening("guard");
-  else stopListening();
-});
-
-// ----- after the call -----
-$("sentNo").addEventListener("click", () => {
-  speak({ text: "बहुत अच्छा। आप सुरक्षित हैं।" });
-  $("afterCard").hidden = true;
-});
-$("sentYes").addEventListener("click", () => {
-  speak({ text: "घबराइए मत। तुरंत 1930 पर कॉल कीजिए। मैं आपकी शिकायत तैयार कर रही हूँ।" });
-  $("helpBox").hidden = false;
-});
-$("speakDesc").addEventListener("click", () => {
-  if (app.dataset.state === "idle") startListening("describe");
-  else stopListening();
-});
-$("makeComplaint").addEventListener("click", async () => {
-  $("makeComplaint").disabled = true;
-  $("makeComplaint").textContent = "Taiyaar ho rahi hai...";
-  try {
-    const r = await fetch("/api/complaint", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ lines: callLines, description: $("description").value }),
-    });
-    const data = await r.json();
-    $("complaintText").textContent = data.text;
-    $("complaintText").hidden = false;
-    $("complaintActions").hidden = false;
-  } catch (_) {
-    showError("Shikayat taiyaar nahi ho paayi. Seedha 1930 par call kijiye.");
-  }
-  $("makeComplaint").disabled = false;
-  $("makeComplaint").textContent = "Shikayat taiyaar kijiye";
-});
-$("copyComplaint").addEventListener("click", () => {
-  navigator.clipboard.writeText($("complaintText").textContent).then(() => ($("copyComplaint").textContent = "Copy ho gaya ✓"));
-});
-
-// ----- demo mode: same brain, scripted call, no microphone -----
-async function runDemo(script) {
-  if (app.dataset.state !== "idle") return;
-  clearError();
+async function startGuard() {
+  if (!keyLoaded) { toast(t("noKey"), 9000); return; }
   resetCall();
-  setState("connecting", "Demo shuru ho raha hai...", "Ruk jaiye");
-  if (!(await openSocket("demo"))) { setState("idle", "Taiyaar hai"); return; }
-  await new Promise((r) => setTimeout(r, 2500)); // let the intro play
-  for (const line of script.lines) {
-    socket.send(JSON.stringify({ type: "line", text: line }));
-    await new Promise((r) => setTimeout(r, 3200));
-  }
-  socket.send(JSON.stringify({ type: "end" }));
-  setState("idle", "Demo khatam", "Dabaiye aur call speaker pe rakhiye");
-  const s = socket;
-  setTimeout(() => { try { s.close(); } catch (_) {} }, 8000);
+  try { await navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => s.getTracks().forEach((x) => x.stop())); }
+  catch (_) { toast(t("noMic")); return; }
+  if (!(await openSocket("guard"))) return;
+  running = true;
+  try { await startMic(); } catch (_) { toast(t("noMic")); endCall(); }
 }
 
-fetch("/api/demo-scripts").then((r) => r.json()).then((scripts) => {
-  scripts.forEach((s) => {
-    const b = document.createElement("button");
-    b.className = "demo-btn";
-    b.textContent = s.title;
-    b.onclick = () => runDemo(s);
-    $("demoButtons").appendChild(b);
-  });
-}).catch(() => {});
+function endCall() {
+  if (!running) return;
+  running = false; clearInterval(timerId); stopMic();
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    try { socket.send(mode === "demo" ? JSON.stringify({ type: "end" }) : "stop"); } catch (_) {}
+    const s = socket; setTimeout(() => { try { s.close(); } catch (_) {} }, 8000);
+  }
+  if (peak === "green") show("ready");
+}
 
-// Tell the user if the server can't see the Sarvam key.
-fetch("/health").then((r) => r.json()).then((h) => {
-  if (!h.sarvam_key_loaded) showError("Sarvam key not set: live listening is off. Demo mode below works fully. (Add SARVAM_API_KEY to .env to turn on live listening.)");
-}).catch(() => {});
+function finishCall(p) {
+  running = false; clearInterval(timerId);
+  if ((p || peak) !== "green") show("after"); else show("ready");
+}
+
+$("startBtn").addEventListener("click", startGuard);
+$("stopBtn").addEventListener("click", endCall);
+$("hangupBtn").addEventListener("click", () => { endCall(); show("after"); });
+$("noBtn").addEventListener("click", () => { sayLine("safe"); show("ready"); });
+$("yesBtn").addEventListener("click", () => { sayLine("money_sent"); show("help"); });
+$("doneBtn").addEventListener("click", () => {
+  $("description").value = ""; $("complaintText").hidden = true; $("complaintActions").hidden = true; show("ready");
+});
+
+// Describe what happened, by voice
+async function startDescribe() {
+  if (!keyLoaded) { toast(t("noKey"), 9000); return; }
+  try { if (!(await openSocket("describe"))) return; await startMic(); }
+  catch (_) { toast(t("noMic")); stopDescribe(true); }
+}
+function stopDescribe(sendStop = true) {
+  stopMic();
+  if (sendStop && socket && socket.readyState === WebSocket.OPEN) {
+    try { socket.send("stop"); } catch (_) {}
+    const s = socket; setTimeout(() => { try { s.close(); } catch (_) {} }, 4000);
+  }
+  $("micBtn").classList.remove("on"); $("micText").textContent = t("speak"); mode = "guard";
+}
+$("micBtn").addEventListener("click", () => ($("micBtn").classList.contains("on") ? stopDescribe(true) : startDescribe()));
+
+$("complaintBtn").addEventListener("click", async () => {
+  const b = $("complaintBtn"); b.disabled = true; b.textContent = t("making");
+  try {
+    const r = await fetch("/api/complaint", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ lines: callLines, description: $("description").value }) });
+    $("complaintText").textContent = (await r.json()).text;
+    $("complaintText").hidden = false; $("complaintActions").hidden = false;
+    $("complaintText").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (_) { toast(t("noComplaint")); }
+  b.disabled = false; b.textContent = t("make");
+});
+$("copyBtn").addEventListener("click", () => navigator.clipboard.writeText($("complaintText").textContent).then(() => ($("copyBtn").textContent = t("copied"))));
+
+// Demo calls: same brain, scripted lines, no microphone
+async function runDemo(script) {
+  if (running) return;
+  resetCall(); $("drawer").open = false; window.scrollTo({ top: 0, behavior: "smooth" });
+  if (!(await openSocket("demo"))) return;
+  running = true; show("listen"); startTimer();
+  await new Promise((r) => setTimeout(r, 2500));
+  for (const line of script.lines) {
+    if (!running || socket.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({ type: "line", text: line }));
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  if (running) { running = false; clearInterval(timerId); socket.send(JSON.stringify({ type: "end" })); }
+  const s = socket; setTimeout(() => { try { s.close(); } catch (_) {} }, 8000);
+}
+fetch("/api/demo-scripts").then((r) => r.json()).then((list) => list.forEach((s) => {
+  const b = document.createElement("button"); b.textContent = s.title; b.onclick = () => runDemo(s); $("demoButtons").appendChild(b);
+})).catch(() => {});
+
+fetch("/health").then((r) => r.json()).then((h) => { keyLoaded = !!h.sarvam_key_loaded; if (!keyLoaded) toast(t("noKey"), 9000); }).catch(() => {});
+
+$("toast").addEventListener("click", () => ($("toast").hidden = true));
+applyLang();
