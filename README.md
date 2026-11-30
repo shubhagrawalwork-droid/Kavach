@@ -4,7 +4,16 @@ A voice guardian that protects elderly Indians from scam calls (digital arrest, 
 It listens to the call on speaker, warns aloud in Hindi, alerts the family on WhatsApp, and helps file a complaint with 1930.
 Product spec: `SPEC.md`.
 
-## Run it on Windows
+## Run with Docker (one command)
+```
+docker compose up --build
+```
+Open http://localhost:8000. No keys needed to start: **Demo mode** (bottom of the page) runs the full flow
+(scam detection, warnings, family alert, after-call complaint). Live listening and Sarvam's voice/AI need
+`SARVAM_API_KEY`; without it the app shows a "key not set" message. To add keys: `cp .env.example .env`, fill it,
+and run `SARVAM_API_KEY=... docker compose up --build` (or export the variables first).
+
+## Run it on Windows (without Docker)
 1. Double-click `setup.bat` (first time only).
 2. Open `.env` in Notepad, paste your Sarvam key after `SARVAM_API_KEY=`, save.
 3. Optional: run `.venv\Scripts\python sarvam_hello.py` to check the key works.

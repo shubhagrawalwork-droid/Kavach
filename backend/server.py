@@ -180,7 +180,7 @@ async def listen(ws: WebSocket):
             await run_demo(ws, Guardian(client, send))
         elif client is None:
             await ws.send_json({"type": "error",
-                                "message": "SARVAM_API_KEY nahi mili. .env file mein apni Sarvam key daaliye."})
+                                "message": "Sarvam key not set, so live listening is off. Try Demo mode, or add SARVAM_API_KEY to .env."})
         else:
             await run_live(ws, client, Guardian(client, send) if mode == "guard" else None)
     except Exception as exc:  # bad key, no internet, browser closed...

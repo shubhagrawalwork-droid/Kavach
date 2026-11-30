@@ -233,5 +233,5 @@ fetch("/api/demo-scripts").then((r) => r.json()).then((scripts) => {
 
 // Tell the user if the server can't see the Sarvam key.
 fetch("/health").then((r) => r.json()).then((h) => {
-  if (!h.sarvam_key_loaded) showError("Sarvam API key nahi mili. .env file mein SARVAM_API_KEY daaliye aur run.bat dobara chalaiye. (Demo mode phir bhi chalega.)");
+  if (!h.sarvam_key_loaded) showError("Sarvam key not set: live listening is off. Demo mode below works fully. (Add SARVAM_API_KEY to .env to turn on live listening.)");
 }).catch(() => {});
