@@ -8,4 +8,4 @@ COPY frontend ./frontend
 COPY evals ./evals
 COPY sarvam_hello.py SPEC.md README.md .env.example ./
 EXPOSE 8000
-CMD ["uvicorn", "backend.server:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["sh", "-c", "uvicorn backend.server:app --host 0.0.0.0 --port ${PORT:-8000}"]

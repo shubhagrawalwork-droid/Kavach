@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: kavach
+    runtime: docker
+    plan: free
+    envVars:
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: KAVACH_LANGUAGE
+        value: hi-IN
+      - key: ELDER_NAME
+        value: Papa
